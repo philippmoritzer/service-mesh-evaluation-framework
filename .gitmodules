@@ -1,0 +1,3 @@
+[submodule "microservices-demo"]
+	path = microservices-demo
+	url = git@github.com:philippmoritzer/microservices-demo-istio.git
