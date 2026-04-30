@@ -1,0 +1,21 @@
+#Istio traffic management [https://istio.io/latest/docs/concepts/traffic-management/, 12 August 2023]
+apiVersion: networking.istio.io/v1beta1
+kind: DestinationRule
+metadata:
+  name: paymentservice-cb-bh    
+  namespace: boutique
+spec:
+  host: paymentservice.boutique.svc.cluster.local
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        connectTimeout: 10ms
+      http:
+        http1MaxPendingRequests: 1024
+        http2MaxRequests: 2
+        maxRequestsPerConnection: 2
+    outlierDetection:
+      consecutiveGatewayErrors: 1
+      interval: 3s
+      baseEjectionTime: ${CIRCUIT_BREAKER_BULKHEAD_EJECTION_TIME}
+      maxEjectionPercent: 100

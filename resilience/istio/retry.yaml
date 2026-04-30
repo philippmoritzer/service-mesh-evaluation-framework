@@ -1,0 +1,19 @@
+#Istio traffic management [https://istio.io/latest/docs/concepts/traffic-management/, 12 August 2023]
+apiVersion: networking.istio.io/v1beta1
+kind: VirtualService
+metadata:
+  name: shippingservice-retry
+  namespace: boutique
+spec:
+  hosts:
+  - shippingservice.boutique.svc.cluster.local
+  http:
+  - route:
+    - destination:
+        host: shippingservice.boutique.svc.cluster.local        
+        port:
+          number: 50051
+    retries:
+      attempts: 1
+      perTryTimeout: 2s
+      retryOn: gateway-error,connect-failure,refused-stream,unavailable,retriable-status-codes,cancelled,deadline-exceeded,resource-exhausted,internal

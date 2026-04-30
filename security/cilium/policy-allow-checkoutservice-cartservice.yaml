@@ -1,0 +1,14 @@
+# Code adapted [https://github.com/cilium/cilium/blob/main/examples/policies/l3/ingress-allow-all/ ingress-allow-all.yaml, 12 August 2023]
+apiVersion: "cilium.io/v2"
+kind: CiliumNetworkPolicy
+metadata:
+  name: allow-checkout-to-cart
+  namespace: boutique
+spec:
+  endpointSelector:
+    matchLabels:
+      app: cartservice
+  ingress:
+  - fromEndpoints:
+    - {}
+

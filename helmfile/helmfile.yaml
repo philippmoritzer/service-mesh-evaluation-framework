@@ -1,0 +1,189 @@
+environments:
+  default:
+    values:
+{{ readFile "../config/general.yaml" | indent 4 }}
+{{ readFile "../config/services.yaml" | indent 4 }}
+---
+repositories:
+- name: istio
+  url: https://istio-release.storage.googleapis.com/charts
+- name: cilium
+  url: https://helm.cilium.io/
+- name: prometheus-community
+  url: https://prometheus-community.github.io/helm-charts
+- name: grafana
+  url: https://grafana.github.io/helm-charts
+- name: jaegertracing
+  url: https://jaegertracing.github.io/helm-charts
+- name: open-telemetry
+  url: https://open-telemetry.github.io/opentelemetry-helm-charts
+- name: kubeshark
+  url: https://helm.kubeshark.co
+- name: influxdata
+  url: https://helm.influxdata.com
+- name: bitnami
+  url: https://charts.bitnami.com/bitnami
+- name: chaos-mesh
+  url: https://charts.chaos-mesh.org
+- name: metrics-server
+  url: https://kubernetes-sigs.github.io/metrics-server/
+- name: datadog
+  url: https://helm.datadoghq.com
+- name: jetstack
+  url: https://charts.jetstack.io
+
+releases:
+- name: istio-base
+  namespace: istio-system
+  chart: istio/base
+  version: 1.17
+  installed: {{ if eq .Values.serviceMesh "istio" }} true {{ else }} false {{ end }}
+- name: istiod
+  namespace: istio-system
+  chart: istio/istiod
+  version: 1.17
+  installed: {{ if eq .Values.serviceMesh "istio" }} true {{ else }} false {{ end }}
+  values:
+  - ./values/istio-values.yaml.gotmpl
+- name: cilium
+  namespace: kube-system
+  chart: cilium/cilium
+  version: 1.13.4
+  installed: {{ if eq .Values.serviceMesh "cilium"}} true {{ else }} false {{ end }}
+  values:
+  - ./values/cilium-values.yaml.gotmpl 
+  #- ./values/cilium-remote-values.yaml.gotmpl 
+- name: onlineboutique  
+  namespace: boutique 
+  chart: ../microservices-demo/helm-chart
+  version: 0.6.0
+  needs: {{ if eq .Values.serviceMesh "cilium" }}["kube-system/cilium"]{{ else if eq .Values.serviceMesh "istio" }}["istio-system/istio-base", "istio-system/istiod"]{{ end }}
+  values:
+  - ./values/boutique-values.yaml.gotmpl
+  hooks:
+    - events: ["prepare"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["create", "namespace", "boutique"]
+    - events: ["prepare"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["label", "namespace", "boutique", "istio-injection=enabled", "--overwrite"]
+- name: prometheus
+  namespace: observability
+  chart: prometheus-community/kube-prometheus-stack
+  version: 46.8.0  
+  values:
+  - ./values/prometheus-values.yaml.gotmpl  
+  hooks:
+    - events: ["prepare"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["create", "-f", "./resources/prometheus/crds.yaml"]
+    - events: ["prepare"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["apply", "-f", "./resources/prometheus/service-monitor-envoy.yaml"]
+    - events: ["prepare"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["create", "-f", "./resources/prometheus/service-monitor-istio.yaml"]
+    - events: ["prepare"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["create", "-f", "./resources/prometheus/jaeger-pod-monitor.yaml"]
+    - events: ["prepare"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["create", "-f", "./resources/prometheus/promtail-pod-monitor.yaml"]
+- name: grafana
+  namespace: observability
+  chart: grafana/grafana
+  version: 6.56.4
+  values:
+  - ./values/grafana-values.yaml.gotmpl
+- name: jaeger
+  namespace: observability
+  chart: jaegertracing/jaeger
+  version: 0.69.1
+  values:
+  - ./values/jaeger-values.yaml.gotmpl
+- name: cert-manager
+  namespace: observability
+  chart: jetstack/cert-manager
+  version: 1.12.2  
+  values:
+  - ./values/cert-manager-values.yaml.gotmpl
+- name: opentelemetry-operator
+  namespace: observability 
+  chart: open-telemetry/opentelemetry-operator
+  version: 0.32.0
+  needs: [observability/cert-manager]
+  values:
+  - ./values/opentelemetry-values.yaml.gotmpl
+  hooks:
+    - events: ["postsync"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["apply", "-f", "./resources/opentelemetry/collector-rbac.yaml"]
+- name: loki
+  namespace: observability
+  chart: grafana/loki
+  version: 5.5.2
+  installed: {{ if not (eq .Values.serviceMesh "none") }}true{{ else }}false{{ end }}
+  values: 
+  - ./values/loki-values.yaml.gotmpl
+- name: promtail
+  namespace: observability
+  chart: grafana/promtail
+  version: 6.11.2
+  installed: {{ if not (eq .Values.serviceMesh "none") }}true{{ else }}false{{ end }}
+  values:
+  - ./values/promtail-values.yaml.gotmpl
+- name: kubeshark
+  chart: kubeshark/kubeshark
+  #version: 40.5 (Version is deprecated, but experiments were conducted with this version)
+  version: 50.2
+  installed: {{ if not (eq .Values.serviceMesh "none") }}true{{ else }}false{{ end }}
+  values:
+  - ./values/kubeshark-values.yaml.gotmpl
+- name: influxdb2
+  namespace: observability
+  chart: influxdata/influxdb2
+  version: 2.1.1
+  installed: {{ if not (eq .Values.serviceMesh "none") }}true{{ else }}false{{ end }}
+  values:
+  - ./values/influxdb2-values.yaml.gotmpl
+- name: mysql 
+  namespace: observability
+  chart: bitnami/mysql
+  version: 9.10.1
+  installed: {{ if not (eq .Values.serviceMesh "none") }}true{{ else }}false{{ end }}
+  values:
+  - ./values/mysql-values.yaml.gotmpl
+- name: jmeter-server
+  namespace: performance
+  chart: ../performance/jmeter-server
+  version: 1.16.0
+- name: datadog-operator
+  namespace: performance  
+  chart: datadog/datadog-operator
+  version: 1.0.4
+  #installed: {{ if (eq .Values.serviceMesh "cilium") }}true{{ else }}false{{ end }}
+  installed: {{ if (eq .Values.serviceMesh "none") }}true{{ else }}false{{ end }}
+  values:
+  - ./values/datadog-values.yaml.gotmpl
+  hooks:
+    - events: ["postsync"]
+      showlogs: true 
+      command: "kubectl"
+      args: ["create", "-f", "../performance/datadog/datadog-agent.yaml", "-n", "performance"]
+- name: chaos-mesh
+  namespace: resilience
+  chart: chaos-mesh/chaos-mesh
+  version: 2.6.0
+  installed: {{ if not (eq .Values.serviceMesh "none") }}true{{ else }}false{{ end }}
+  values:
+  - ./values/chaos-mesh-values.yaml.gotmpl
+
+

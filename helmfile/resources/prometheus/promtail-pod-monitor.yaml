@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: promtail-monitor
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: promtail
+  namespaceSelector:
+    matchNames:
+    - observability
+  podMetricsEndpoints:
+  - port: http-metrics
+    path: /metrics

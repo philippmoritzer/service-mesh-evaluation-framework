@@ -1,0 +1,14 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: jaeger-all-in-one-monitor
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: all-in-one
+  namespaceSelector:
+    matchNames:
+    - observability
+  podMetricsEndpoints:
+  - port: metrics
+    path: /metrics

@@ -1,0 +1,36 @@
+# Code adapted [https://github.com/cilium/hubble-otel/blob/main/USER_GUIDE_KIND.md, 12 August 2023]
+apiVersion: opentelemetry.io/v1alpha1
+kind: OpenTelemetryCollector
+metadata:
+  name: opentelemetry
+  namespace: observability
+spec:
+  mode: deployment
+  hostNetwork: true
+  image: ghcr.io/cilium/hubble-otel/otelcol:v0.1.1
+  config: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+          http:
+      hubble:        
+        endpoint: \${NODE_IP}:4245
+        buffer_size: 100
+        include_flow_types:
+          traces: ["l7"]
+        tls:
+          insecure_skip_verify: true
+    exporters:
+      otlphttp:
+        endpoint: http://jaeger-collector.observability.svc.cluster.local:4318
+        tls:
+          insecure: true
+      logging:
+        loglevel: debug  
+    service:
+      pipelines:
+        traces:
+          receivers: [hubble, otlp]
+          processors: []
+          exporters: [logging,otlphttp]

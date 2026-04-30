@@ -1,0 +1,25 @@
+# Code adapted [https://chaos-mesh.org/docs/simulate-network-chaos-on-kubernetes/, 12 August 2023]
+# Chaos Mesh scheduling [https://chaos-mesh.org/docs/define-scheduling-rules/, 12 August 2023]
+kind: Schedule
+apiVersion: chaos-mesh.org/v1alpha1
+metadata:
+  namespace: boutique
+  name: circuitbreaker-tripping
+spec:
+  schedule: '@every ${TRIPS_EVERY}'
+  concurrencyPolicy: 'Allow'
+  type: 'NetworkChaos'
+  networkChaos:
+    action: delay
+    mode: one 
+    selector:
+      namespaces:
+        - boutique
+      labelSelectors:
+        app: paymentservice      
+    duration: '${CIRCUIT_BREAKER_BULKHEAD_TRIPPING_TIME}'
+    delay:
+      latency: 100ms
+      correlation: '100'
+      jitter: 0ms
+    direction: to

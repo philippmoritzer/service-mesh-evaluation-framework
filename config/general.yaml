@@ -1,0 +1,3 @@
+- serviceMesh: "istio" # Options: istio, cilium, none
+- remoteContext: "gke_stable-framing-390712_europe-west1-b_gke-smevalframework"
+- localContext: "rancher-desktop"

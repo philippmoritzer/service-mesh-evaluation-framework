@@ -1,0 +1,24 @@
+provisionDataStore:
+  cassandra: false
+allInOne:
+  enabled: true
+storage:
+  type: memory
+agent:
+  enabled: false
+  serviceMonitor:
+    enabled: true
+collector:
+  otlp:
+    http:
+      port: 4318
+    grpc:
+      port: 4317
+  enabled: false
+  serviceMonitor:
+    enabled: true
+query:
+  enabled: false
+  serviceMonitor:
+    enabled: true
+  

@@ -1,0 +1,26 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: opentelemetry-collector-role
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["list", "watch"] # Add "watch" as it seems like the service is trying to watch as well.
+- apiGroups: ["apps"]
+  resources: ["replicasets"]
+  verbs: ["list", "watch"]
+
+---
+
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: opentelemetry-collector-rolebinding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: opentelemetry-collector-role
+subjects:
+- kind: ServiceAccount
+  namespace: observability
+  name: opentelemetry-collector

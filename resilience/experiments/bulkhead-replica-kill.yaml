@@ -1,0 +1,15 @@
+# Code adapted [https://chaos-mesh.org/docs/simulate-pod-chaos-on-kubernetes/, 12 August 2023]
+kind: PodChaos
+apiVersion: chaos-mesh.org/v1alpha1
+metadata:
+  namespace: boutique
+  name: bulkhead-replica-kill
+spec:
+  selector:
+    namespaces:
+      - boutique
+    labelSelectors:
+      app: paymentservice
+  mode: one
+  action: pod-failure
+  duration: ${DURATION}s

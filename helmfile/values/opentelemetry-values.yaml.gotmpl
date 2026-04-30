@@ -1,0 +1,34 @@
+##################################
+# moved to observability/tracing #
+##################################
+
+# mode: "deployment"
+# ports:
+#   grpc-opencensus:
+#     enabled: true
+#     containerPort: 55678
+#     servicePort: 55678
+#     protocol: TCP 
+# config:
+#   receivers:
+#     opencensus:
+#       endpoint: 0.0.0.0:55678
+#     otlp:
+#       protocols:
+#         grpc:
+#           endpoint: 0.0.0.0:4317
+#         http:
+#           endpoint: 0.0.0.0:4318
+#   exporters:
+#     otlphttp:
+#       endpoint: {{ .Values.jaegercollector }}
+#       tls:
+#         insecure: true
+#     logging:
+#       loglevel: debug  
+#   service:
+#     pipelines:
+#       traces:
+#         receivers: [opencensus, otlp]
+#         processors: []
+#         exporters: [logging,otlphttp]

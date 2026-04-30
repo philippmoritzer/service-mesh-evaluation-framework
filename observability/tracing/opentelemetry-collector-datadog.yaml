@@ -1,0 +1,55 @@
+apiVersion: opentelemetry.io/v1alpha1
+kind: OpenTelemetryCollector
+metadata:
+  name: opentelemetry
+  namespace: observability
+spec:
+  mode: deployment
+  hostNetwork: true
+  image: otel/opentelemetry-collector-contrib
+  config: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+          http:
+      hostmetrics:
+        collection_interval: 10s
+        scrapers:
+          paging:
+            metrics:
+              system.paging.utilization:
+                enabled: true
+          cpu:
+            metrics:
+              system.cpu.utilization:
+                enabled: true
+          disk:
+          filesystem:
+            metrics:
+              system.filesystem.utilization:
+                enabled: true
+          load:
+          memory:
+          network:
+    processors:
+      k8sattributes:
+      batch:
+        send_batch_max_size: 100
+        send_batch_size: 10
+        timeout: 10s
+    exporters:
+      datadog:
+        api:
+          site: datadoghq.eu
+          key: 4a04ae2313dcac460526573b4e111569     
+    service:
+      pipelines:
+        metrics:
+          receivers: [hostmetrics, otlp]
+          processors: [k8sattributes, batch]
+          exporters: [datadog]
+        traces:
+          receivers: [otlp]
+          processors: [k8sattributes, batch]
+          exporters: [datadog]

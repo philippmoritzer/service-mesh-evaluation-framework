@@ -1,0 +1,47 @@
+operator:  
+  replicas: 1
+  prometheus:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+cni:
+  binPath: /usr/libexec/cni
+
+hubble:
+  ui:
+    enabled: true
+  relay:
+    enabled: true
+    prometheus:
+      enabled: true
+      serviceMonitor:
+        enabled: true
+
+  metrics:
+    serviceMonitor:
+      enabled: true
+    enableOpenMetrics: true
+    enabled:
+      - dns
+      - drop
+      - tcp
+      - icmp
+      - "flow:sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity"      
+      - "httpV2:exemplars=true;labelsContext=source_ip,source_namespace,source_workload,destination_ip,destination_namespace,destination_workload,traffic_direction;sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity"
+      - "policy:sourceContext=app|workload-name|pod|reserved-identity;destinationContext=app|workload-name|pod|dns|reserved-identity;labelsContext=source_namespace,destination_namespace"
+
+prometheus:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+
+kubeProxyReplacement: strict
+
+extraConfig:
+  enable-envoy-config: "true"
+
+l7Proxy: true
+loadBalancer:
+  l7:
+    backend: envoy

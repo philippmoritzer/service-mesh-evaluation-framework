@@ -1,0 +1,31 @@
+#Receiver: [https://github.com/open-telemetry/opentelemetry-collector-contrib/tree/main/receiver, August 12 2023]
+apiVersion: opentelemetry.io/v1alpha1
+kind: OpenTelemetryCollector
+metadata:
+  name: opentelemetry
+  namespace: observability
+spec:
+  mode: deployment
+  hostNetwork: true
+  image: otel/opentelemetry-collector-contrib
+  config: |
+    receivers:
+      opencensus:
+        endpoint: 0.0.0.0:55678
+      otlp:
+        protocols:
+          grpc:
+          http:
+    exporters:
+      otlphttp:
+        endpoint: http://jaeger-collector.observability.svc.cluster.local:4318
+        tls:
+          insecure: true
+      logging:
+        loglevel: debug  
+    service:
+      pipelines:        
+        traces:
+          receivers: [opencensus, otlp]
+          processors: []
+          exporters: [logging,otlphttp]

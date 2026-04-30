@@ -1,0 +1,18 @@
+# Code adapted [https://github.com/cilium/cilium/blob/main/examples/minikube/sw_deny_policy.yaml, 12 August 2023]
+apiVersion: "cilium.io/v2"
+kind: CiliumNetworkPolicy
+metadata:
+  name: "deny-checkout-to-email"
+  namespace: boutique
+spec:
+  endpointSelector:
+    matchLabels:
+      app: emailservice
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        app: checkoutservice
+    toPorts:
+    - ports:
+      - port: '0'
+        protocol: TCP

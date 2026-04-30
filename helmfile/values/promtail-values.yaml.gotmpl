@@ -1,0 +1,12 @@
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "http-metrics"
+
+scrape_configs:
+- job_name: hubble
+  static_configs:
+  - targets:
+    - localhost:
+    labels:
+      job: hubble
+      __path__: ./hubble-logs.log

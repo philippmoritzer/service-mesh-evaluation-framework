@@ -1,0 +1,10 @@
+recursive-include src/scripts *
+recursive-include microservices-demo *
+recursive-include helmfile *
+recursive-include config *
+recursive-include observability *
+recursive-include performance *
+recursive-include scalability *
+recursive-include resilience *
+recursive-include security *
+include requirements.txt

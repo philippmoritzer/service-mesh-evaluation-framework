@@ -1,0 +1,21 @@
+# Code adapted [https://chaos-mesh.org/docs/simulate-pod-chaos-on-kubernetes/, 12 August 2023]
+# Chaos Mesh scheduling [https://chaos-mesh.org/docs/define-scheduling-rules/, 12 August 2023]
+apiVersion: chaos-mesh.org/v1alpha1
+kind: Schedule
+metadata:
+  name: availability-pod-kill
+  namespace: boutique
+spec:
+  schedule: '@every 5s'
+  concurrencyPolicy: 'Allow'
+  type: 'PodChaos'
+  podChaos:
+    action: pod-kill
+    mode: fixed
+    value: "1"
+    selector:
+      namespaces:
+        - boutique
+      annotationSelectors:
+        pod-chaos: active
+    duration: "${DURATION}s"

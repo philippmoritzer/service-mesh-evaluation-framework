@@ -1,0 +1,15 @@
+# Code adapted [https://istio.io/v1.17/docs/tasks/ security/authorization/authz-deny/, 12 August 2023]
+apiVersion: security.istio.io/v1beta1
+kind: AuthorizationPolicy
+metadata:
+  name: deny-checkout-to-email
+  namespace: boutique  
+spec:
+  selector:
+    matchLabels:
+      app: emailservice      
+  action: DENY  
+  rules:
+    - from:
+      - source:
+          principals: ["cluster.local/ns/boutique/sa/checkoutservice"]

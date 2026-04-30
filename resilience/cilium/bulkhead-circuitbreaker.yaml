@@ -1,0 +1,64 @@
+apiVersion: cilium.io/v2
+kind: CiliumEnvoyConfig
+metadata:  
+  name: cilium-envoy-lb-paymentservice
+  namespace: boutique  
+spec:
+  resources:
+  - '@type': type.googleapis.com/envoy.config.listener.v3.Listener
+    filterChains:
+    - filterChainMatch:
+        transportProtocol: raw_buffer
+      filters:
+      - name: envoy.filters.network.http_connection_manager
+        typedConfig:
+          '@type': type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+          httpFilters:
+          - name: envoy.filters.http.router
+            typedConfig:
+              '@type': type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+          rds:
+            routeConfigName: boutique/paymentservice
+          statPrefix: boutique/paymentservice
+          upgradeConfigs:
+          - upgradeType: websocket
+          useRemoteAddress: true
+    listenerFilters:
+    - name: envoy.filters.listener.tls_inspector
+      typedConfig:
+        '@type': type.googleapis.com/envoy.extensions.filters.listener.tls_inspector.v3.TlsInspector
+    name: boutique/paymentservice
+  - '@type': type.googleapis.com/envoy.config.route.v3.RouteConfiguration
+    name: boutique/paymentservice
+    virtualHosts:
+    - domains:
+      - '*'
+      name: boutique/paymentservice
+      routes:
+      - match:
+          prefix: /
+        route:
+          cluster: boutique/paymentservice
+          maxStreamDuration:
+           maxStreamDuration: 0s
+          timeout: 0.5s
+  - '@type': type.googleapis.com/envoy.config.cluster.v3.Cluster
+    connectTimeout: 0.01s
+    name: boutique/paymentservice
+    outlierDetection:
+      consecutiveGatewayFailure: 1
+      baseEjectionTime: ${CIRCUIT_BREAKER_BULKHEAD_EJECTION_TIME}
+    circuitBreakers:
+      thresholds:
+        - maxConnections: 2
+          maxPendingRequests: 1024
+          maxRequests: 2
+    typedExtensionProtocolOptions:
+      envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+        '@type': type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+        useDownstreamProtocolConfig:
+          http2ProtocolOptions: {}
+    type: EDS
+  - listener: ""
+    name: paymentservice
+    namespace: boutique

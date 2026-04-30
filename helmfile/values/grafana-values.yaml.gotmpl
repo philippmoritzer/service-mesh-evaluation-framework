@@ -1,0 +1,126 @@
+env:
+  JAEGER_AGENT_PORT:  5775  
+adminUser: admin
+adminPassword: admin
+grafana.ini:
+  auth:    
+    #disable_login_form: true    
+  auth.anonymous:
+    enabled: true
+    org_name: Main Org.
+    org_role: Admin
+  auth.basic:
+    enabled: false
+  server:
+    root_url: http://localhost:3000
+    serve_from_sub_path: false
+  paths:
+    provisioning: /etc/grafana/provisioning
+sidecar:
+    dashboards:
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: true
+
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+    - name: 'default'
+      orgId: 1
+      folder: ''
+      type: file
+      disableDeletion: false
+      editable: true
+      options:
+        path: /var/lib/grafana/dashboards/default
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+    - name: Prometheus
+      type: prometheus
+      uid: prometheus
+      url: {{ .Values.prometheus }}
+      access: proxy
+      isDefault: true
+    - name: Loki    
+      type: loki
+      url: {{ .Values.loki }}
+      access: proxy
+      uid: loki
+      jsonData:
+        maxLines: 1000
+        derivedFields:
+          - datasourceUid: jaeger
+            matcherRegex: "traceID=(\\w+)"
+            name: TraceID            
+            url: '$${__value.raw}'      
+    - name: Jaeger
+      type: jaeger
+      url: {{ .Values.jaeger }}
+      access: proxy
+      editable: true
+      readOnly: false 
+      uid: jaeger
+      jsonData:
+        tracesToLogsV2:
+          datasourceUid: 'loki'
+          spanStartTimeShift: '1h'
+          spanEndTimeShift: '-1h'
+          tags: ['job', 'instance', 'pod', 'namespace']
+          filterByTraceID: false
+          filterBySpanID: false
+          customQuery: true
+          query: 'method="${__span.tags.method}"'  
+        tracesToMetrics:
+          datasourceUid: 'prometheus'
+          spanStartTimeShift: '1h'
+          spanEndTimeShift: '-1h'
+          tags: [{ key: 'service.name', value: 'service' }, { key: 'job' }]
+          queries:
+            - name: 'Sample query'
+              query: 'sum(rate(traces_spanmetrics_latency_bucket{$__tags}[5m]))'
+      nodeGraph:
+        enabled: true
+    - name: mysql
+      type: mysql 
+      url: {{ .Values.mysql }}
+      access: proxy 
+      database: mapping
+      user: root
+      secureJsonData:
+        password: admin
+    - name: infludb2
+      type: influxdb
+      url: {{ .Values.influxdb }}
+      access: proxy
+      jsonData:
+        version: Flux
+        organization: influxdata
+        defaultBucket: default
+        tlsSkipVerify: true
+      secureJsonData:
+        token: admin
+{{ $dashboardObservability := readFile "../../observability/data/dashboards/observability.json"}}
+{{ $dashboardPerformance := readFile "../../observability/data/dashboards/performance.json" }}
+{{ $dashboardScalability := readFile "../../observability/data/dashboards/scalability.json"}}
+{{ $dashboardResilience := readFile "../../observability/data/dashboards/resilience.json"}}
+{{ $dashboardSecurity := readFile "../../observability/data/dashboards/security.json" }}
+dashboards:
+  default:
+    observability: 
+      json: | 
+{{$dashboardObservability | indent 8}}
+    performance: 
+      json: |-
+{{ $dashboardPerformance | indent 8 }}        
+    scalability: 
+      json: | 
+{{ $dashboardScalability | indent 8 }}        
+    resilience: 
+      json: | 
+{{ $dashboardResilience | indent 8}}
+    security: 
+      json: | 
+{{ $dashboardSecurity | indent 8}}        

@@ -1,0 +1,59 @@
+apiVersion: cilium.io/v2
+kind: CiliumEnvoyConfig
+metadata:  
+  name: cilium-envoy-lb-cartservice
+  namespace: boutique  
+spec:
+  resources:
+  - '@type': type.googleapis.com/envoy.config.listener.v3.Listener
+    filterChains:
+    - filterChainMatch:
+        transportProtocol: raw_buffer
+      filters:
+      - name: envoy.filters.network.http_connection_manager
+        typedConfig:
+          '@type': type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+          httpFilters:
+          - name: envoy.filters.http.router
+            typedConfig:
+              '@type': type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+          rds:
+            routeConfigName: boutique/cartservice
+          statPrefix: boutique/cartservice
+          upgradeConfigs:
+          - upgradeType: websocket
+          useRemoteAddress: true
+    listenerFilters:
+    - name: envoy.filters.listener.tls_inspector
+      typedConfig:
+        '@type': type.googleapis.com/envoy.extensions.filters.listener.tls_inspector.v3.TlsInspector
+    name: boutique/cartservice
+  - '@type': type.googleapis.com/envoy.config.route.v3.RouteConfiguration
+    name: boutique/cartservice
+    virtualHosts:
+    - domains:
+      - '*'
+      name: boutique/cartservice
+      routes:
+      - match:
+          prefix: /
+        route:
+          cluster: boutique/cartservice
+          maxStreamDuration:
+           maxStreamDuration: 0s
+          timeout: 0.5s
+  - '@type': type.googleapis.com/envoy.config.cluster.v3.Cluster
+    connectTimeout: 10s
+    name: boutique/cartservice
+    outlierDetection:
+      consecutiveLocalOriginFailure: 2
+      splitExternalLocalOriginErrors: true    
+    typedExtensionProtocolOptions:
+      envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
+        '@type': type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
+        useDownstreamProtocolConfig:
+          http2ProtocolOptions: {}
+    type: EDS
+  - listener: ""
+    name: cartservice
+    namespace: boutique

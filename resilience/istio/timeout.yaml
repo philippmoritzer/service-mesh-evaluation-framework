@@ -1,0 +1,30 @@
+#Istio traffic management [https://istio.io/latest/docs/concepts/traffic-management/, 12 August 2023]
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: cartservice-timeout
+  namespace: boutique
+spec:
+  hosts:
+  - cartservice.boutique.svc.cluster.local
+  http:
+  - route:
+    - destination:
+        host: cartservice.boutique.svc.cluster.local
+        port:
+          number: 7070
+    timeout: 0.5s
+---
+apiVersion: networking.istio.io/v1alpha3
+kind: VirtualService
+metadata:
+  name: emailservice-timeout
+  namespace: boutique
+spec:
+  hosts:
+  - emailservice.boutique.svc.cluster.local
+  http:
+  - route:
+    - destination:
+        host: emailservice.boutique.svc.cluster.local
+    timeout: 0.5s

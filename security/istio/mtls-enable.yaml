@@ -1,0 +1,9 @@
+# Code adapted [https://istio.io/latest/docs/ tasks/security/authentication/mtls-migration/, 12 August 2023]
+apiVersion: "security.istio.io/v1beta1"
+kind: "PeerAuthentication"
+metadata:
+  name: "default"
+  namespace: "boutique"
+spec:
+  mtls:
+    mode: STRICT

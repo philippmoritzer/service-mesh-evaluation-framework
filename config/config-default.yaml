@@ -1,0 +1,253 @@
+config:
+  observability:     
+    all:
+      experiments:
+        - name: all
+          duration: 360          
+  performance:
+    all:
+      experiments:
+        - name: low-load
+          threads: 5
+          requests_per_seconds: 10
+          duration: 360
+        - name: middle-load
+          threads: 25
+          requests_per_seconds: 50
+          duration: 360   
+        - name: high-load
+          threads: 50
+          requests_per_seconds: 100
+          duration: 360
+    pod_startup:
+      experiments:
+        - name: pod-startup
+          duration: 80
+  scalability:
+    vertical:
+      experiments:
+        - name: low-resources
+          cpu: 3
+          memory: 4Gi    
+          threads: 50
+          requests_per_seconds: 100          
+          duration: 360
+        - name: medium-resources
+          cpu: 6
+          memory: 6Gi
+          threads: 50
+          requests_per_seconds: 100
+          duration: 360            
+        - name: high-resources
+          cpu: 9
+          memory: 8Gi
+          threads: 50
+          requests_per_seconds: 100
+          duration: 360
+    horizontal:
+      experiments:
+        - name: two-replicas
+          replicas: 2
+          threads: 50
+          requests_per_seconds: 100
+          duration: 360
+        - name: three-replicas
+          replicas: 3 
+          threads: 50
+          requests_per_seconds: 100           
+          duration: 360    
+    pod_startup:
+      experiments:
+        - name: pod-startup-vertical-low
+          cpu: 3
+          memory: 4Gi
+          replicas: 1
+          duration: 80
+        - name: pod-startup-vertical-med
+          cpu: 6
+          memory: 6Gi
+          replicas: 1
+          duration: 80
+        - name: pod-startup-vertical-high
+          cpu: 9          
+          memory: 8Gi
+          replicas: 1
+          duration: 80
+        - name: pod-startup-horizontal-two
+          cpu: 10
+          memory: 8Gi
+          replicas: 2
+          duration: 80
+        - name: pod-startup-horizontal-three
+          cpu: 10
+          memory: 8Gi
+          replicas: 3
+          duration: 80
+  resilience:
+    all:
+      experiments:
+        - name: all        
+          circuit_breaker_bulkhead:
+            enabled: true
+            ejection_time: 30s
+            tripping_time: 15s
+            trips_every: 1m
+          retry: true
+          timeout: true
+          duration: 360
+          latency: 10ms
+    circuit_breaker:
+      experiments:
+        - name: circuit-breaker-validation
+          circuit_breaker_bulkhead: 
+            enabled: true
+            ejection_time: 30s
+            tripping_time: 15s
+            trips_every: 1m
+          retry: false
+          timeout: false
+          duration: 360
+        - name: circuit-breaker-ejection-only
+          circuit_breaker_bulkhead: 
+            enabled: true
+            ejection_time: 6m
+            tripping_time: 15s
+            trips_every: 1m
+          retry: false
+          timeout: false
+          duration: 360
+        - name: circuit-breaker-longer-ejection
+          circuit_breaker_bulkhead: 
+            enabled: true
+            ejection_time: 60s
+            tripping_time: 10s              
+            trips_every: 3m
+          retry: false
+          timeout: false
+          duration: 600
+    circuit_breaker_bulkhead_replica:
+      experiments:
+        - name: circuit-breaker-bulkhead
+          circuit_breaker_bulkhead:
+            enabled: true 
+            ejection_time: 30s
+            tripping_time: 15s
+            trips_every: 1m
+          retry: false
+          timeout: false
+          replicas: 2
+          duration: 360          
+    latency:
+      experiments:
+        - name: high-latency-increase
+          circuit_breaker_bulkhead:
+            enabled: false
+          retry: false
+          timeout: false        
+          duration: 360
+          latency: 250ms
+        - name: low-latency-increase
+          circuit_breaker_bulkhead:
+            enabled: false
+          retry: false
+          timeout: false
+          duration: 360
+          latency: 10ms        
+    retry:
+      experiments:
+        - name: retry-shippingservice
+          retry: true 
+          circuit_breaker_bulkhead:
+            enabled: false
+          timeout: false
+          loss: 100
+          duration: 360          
+    error_injection_partition:
+      experiments:
+        - name: partition-cartservice
+          circuit_breaker_bulkhead:
+            enabled: false
+          retry: false
+          timeout: true
+          duration: 360
+    error_injection_loss:
+      experiments:
+        - name: loss-emailservice
+          circuit_breaker_bulkhead:
+            enabled: false
+          retry: false
+          timeout: true
+          loss: 50
+          duration: 360     
+    replica_fail_bulkhead:
+      experiments:
+        - name: replica-fail-bulkhead
+          circuit_breaker_bulkhead:
+            enabled: true 
+            ejection_time: 30s
+          retry: false 
+          timeout: false
+          duration: 360
+    pod_kill:
+      experiments:
+        - name: with-resilience  
+          circuit_breaker_bulkhead:
+            enabled: true
+            ejection_time: 30s
+          retry: true 
+          timeout: true  
+          duration: 360
+        - name: without-resilience
+          circuit_breaker_bulkhead:
+            enabled: false           
+          retry: false 
+          timeout: false
+          duration: 360             
+  security:
+    all:
+      experiments:
+        - name: all-except-rate-limit
+          duration: 360
+          mtls: true
+          policies:
+            allow_rule: true 
+            restrict_rule: true
+          rate_limit:
+            enabled: false
+          audit_logging: false        
+    authorization:
+      experiments:
+        - name: authorization
+          duration: 360
+          mtls: true
+          policies:
+            allow_rule: true
+            restrict_rule: true
+          rate_limit:
+            enabled: false
+          audit_logging: false
+    rate_limit:
+      experiments:
+        - name: rate-limit
+          duration: 360
+          mtls: false
+          policies:
+            allow_rule: false
+            restrict_rule: false
+          rate_limit: 
+            enabled: true
+            limit: 15
+            threads: 30
+            requests_per_second: 30
+          audit_logging: false
+    audit_logging:
+      experiments:
+        - name: audit-logging
+          duration: 360
+          mtls: false 
+          policies:
+            allow_rule: false
+            restrict_rule: true
+          rate_limit:
+            enabled: false
+          audit_logging: true

@@ -1,0 +1,25 @@
+# Code adapted [https://chaos-mesh.org/docs/simulate-network-chaos-on-kubernetes/, 12 August 2023]
+kind: NetworkChaos
+apiVersion: chaos-mesh.org/v1alpha1
+metadata:
+  namespace: boutique
+  name: network-delay-checkoutservice
+spec:
+  selector:
+    namespaces:
+      - boutique
+    labelSelectors:
+      app: checkoutservice
+  mode: all
+  action: delay
+  duration: ${DURATION}s
+  delay:
+    latency: ${LATENCY}
+    correlation: '0'
+    jitter: '0'
+  direction: both
+  target:
+    selector:
+      namespaces:
+        - boutique
+    mode: all

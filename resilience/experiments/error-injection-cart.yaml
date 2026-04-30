@@ -1,0 +1,23 @@
+# Code adapted [https://chaos-mesh.org/docs/simulate-network-chaos-on-kubernetes/, 12 August 2023]
+apiVersion: chaos-mesh.org/v1alpha1
+kind: NetworkChaos
+metadata:
+  name: network-partition-cartservice
+  namespace: boutique
+spec:
+  action: partition
+  mode: all
+  selector:
+    namespaces:
+      - boutique
+    labelSelectors:
+      "app": "checkoutservice"
+  direction: to
+  target:
+    selector:
+      namespaces:
+        - boutique
+      labelSelectors:
+        "app": "cartservice"
+    mode: all
+  duration: "${DURATION}s"  

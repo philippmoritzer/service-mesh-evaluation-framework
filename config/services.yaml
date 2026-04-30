@@ -1,0 +1,7 @@
+- prometheus: "http://prometheus-operated.observability.svc.cluster.local:9090"
+- loki: "http://loki.observability.svc.cluster.local:3100"
+- jaeger: "http://jaeger-query.observability.svc.cluster.local:16686"
+- jaegercollector: "http://jaeger-collector.observability.svc.cluster.local:4318"
+- opentelemetry: "opentelemetry-collector.observability.svc.cluster.local"
+- influxdb: "http://influxdb2.observability.svc.cluster.local"
+- mysql: "mysql.observability.svc.cluster.local:3306"

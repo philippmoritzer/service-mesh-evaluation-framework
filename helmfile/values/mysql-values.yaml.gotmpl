@@ -1,0 +1,35 @@
+auth:
+    rootPassword: "admin"
+    createDatabase: true 
+    database: "mapping"
+
+persistence:
+    enabled: false
+
+{{ $data := readFile "../../config/label-mapping.csv" }}
+
+
+{{- $lines := splitList "\n" $data -}}
+{{- $header := index $lines 0 -}} 
+{{- $rows := slice $lines 1 | default (list) -}} 
+{{- $headers := splitList "," $header -}} 
+
+initdbScripts:
+    init.sql: |-
+        DROP TABLE IF EXISTS mapping.mapping;
+        CREATE TABLE IF NOT EXISTS mapping (
+            {{- range $index, $column := $headers -}}
+                {{- if ne $index 0 }}, {{- end -}}
+                {{ $column }} VARCHAR(255) NOT NULL
+            {{- end -}}
+        );
+        DELETE FROM mapping.mapping;
+        {{- range $row := $rows -}}
+            {{- $values := splitList "," $row -}}
+            INSERT INTO mapping.mapping ({{ $header }}) VALUES (
+                {{- range $index, $value := $values -}}
+                    {{- if ne $index 0 }}, {{- end -}} 
+                    '{{ $value }}'
+                {{- end -}}
+            );
+        {{- end -}}      
